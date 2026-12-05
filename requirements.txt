@@ -8,10 +8,10 @@ pydantic-settings>=2.3
 python-multipart>=0.0.9
 pillow>=10.3
 
-# diffusers>=0.30
-# transformers>=4.44
-# accelerate>=0.33
-# insightface>=0.7
-# onnxruntime-gpu>=1.18
-# opencv-python-headless>=4.10
-# safetensors>=0.4
+diffusers>=0.30
+transformers>=4.44
+accelerate>=0.33
+insightface>=0.7
+opencv-python-headless>=4.10
+safetensors>=0.4
+httpx<0.28
