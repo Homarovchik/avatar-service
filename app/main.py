@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Response
 from sqlalchemy import select, text
 
-from app import models  # noqa: F401 — регистрация моделей
+from app import models
 from app.db import SessionLocal
 from app.deps import get_db, require_token
 from app.routers import jobs, presets

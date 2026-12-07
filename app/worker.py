@@ -27,10 +27,68 @@ signal.signal(signal.SIGINT, _stop)
 
 
 def process_job(job: Job) -> None:
-    """СПРИНТ 2: сюда встанет SDXL + face preservation + ArcFace-проверка."""
-    time.sleep(2)  # имитация работы
+    import random
+    import time
+    from pathlib import Path
+
+    from PIL import Image
+
+    from app.db import SessionLocal
+    from app.generation.face import FaceNotFoundError, cosine_similarity, face_embedding
+    from app.generation.loader import get_models
+    from app.generation.pipeline import generate_once
+    from app.models import Generation, Preset
+
+    m = get_models()
+    src = Image.open(job.input_path).convert("RGB")
+    try:
+        orig_emb = face_embedding(m.face_app, src)
+    except FaceNotFoundError as e:
+        job.status = "failed"
+        job.error = str(e)
+        job.finished_at = datetime.now(timezone.utc)
+        return
+
+    with SessionLocal() as s:
+        preset = s.get(Preset, job.preset_id)
+
+    out_dir = Path(settings.data_dir) / "outputs"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    best_sim, best_path = -1.0, None
+
+    for attempt in range(1, settings.max_retries + 1):
+        seed = random.randint(0, 2**31 - 1)
+        t0 = time.time()
+        img = generate_once(m, src, preset, seed)
+        dur = time.time() - t0
+        vram = m.vram_peak_mb()
+        path = out_dir / f"{job.id}_a{attempt}.png"
+        img.save(path)
+        try:
+            sim = cosine_similarity(orig_emb, face_embedding(m.face_app, img))
+        except FaceNotFoundError:
+            sim = 0.0
+        with SessionLocal() as s:
+            s.add(Generation(job_id=job.id, approach=settings.generation_approach,
+                             seed=seed, similarity=sim, output_path=str(path),
+                             duration_sec=dur, vram_peak_mb=vram))
+            s.commit()
+        log.info("Job %s attempt %d: similarity=%.3f (%.1fs, %d MB)",
+                 job.id, attempt, sim, dur, vram)
+        if sim > best_sim:
+            best_sim, best_path = sim, path
+        if sim >= settings.similarity_threshold:
+            job.status = "done"
+            job.output_path = str(path)
+            job.similarity = sim
+            job.finished_at = datetime.now(timezone.utc)
+            return
+
     job.status = "failed"
-    job.error = "Generation pipeline not implemented yet (sprint 2)"
+    job.similarity = best_sim if best_path else None
+    job.output_path = str(best_path) if best_path else None
+    job.error = (f"best similarity {best_sim:.3f} below threshold "
+                 f"{settings.similarity_threshold} after {settings.max_retries} attempts")
     job.finished_at = datetime.now(timezone.utc)
 
 
@@ -41,7 +99,7 @@ def main() -> None:
     while running:
         try:
             with SessionLocal() as s:
-                if not recovered:  # один раз за жизнь процесса, при первом живом коннекте
+                if not recovered:  
                     n = (s.query(Job)
                           .filter(Job.status == "processing")
                           .update({"status": "queued"}))
