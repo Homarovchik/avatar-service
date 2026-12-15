@@ -31,7 +31,7 @@ def process_job(job: Job) -> None:
     import time
     from pathlib import Path
 
-    from PIL import Image
+    from PIL import Image, ImageOps
 
     from app.db import SessionLocal
     from app.generation.face import FaceNotFoundError, cosine_similarity, face_embedding
@@ -40,7 +40,8 @@ def process_job(job: Job) -> None:
     from app.models import Generation, Preset
 
     m = get_models()
-    src = Image.open(job.input_path).convert("RGB")
+    with Image.open(job.input_path) as source_image:
+        src = ImageOps.exif_transpose(source_image).convert("RGB")
     try:
         orig_emb = face_embedding(m.face_app, src)
     except FaceNotFoundError as e:

@@ -1,16 +1,22 @@
+# secrets
+.env
+# generation data
+data/
+outputs/
+inputs/
+# python
 __pycache__/
 *.py[cod]
 .venv/
 venv/
-.env
-data/
+*.egg-info/
+.pytest_cache/
+# cache and models
 models/
-*.safetensors
-*.ckpt
-*.pt
-*.pth
-*.onnx
-.ipynb_checkpoints/
+hf-cache/
+.cache/
+# ide / os / logs
 .idea/
 .vscode/
+.DS_Store
 *.log

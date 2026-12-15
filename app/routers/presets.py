@@ -2,11 +2,11 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.deps import get_db
+from app.deps import get_db, require_token
 from app.models import Preset
 from app.schemas import PresetOut
 
-router = APIRouter(prefix="/presets", tags=["presets"])
+router = APIRouter(prefix="/jobs", tags=["jobs"], dependencies=[Depends(require_token)])
 
 
 @router.get("", response_model=list[PresetOut])

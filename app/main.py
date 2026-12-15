@@ -9,14 +9,51 @@ from app.deps import get_db, require_token
 from app.routers import jobs, presets
 
 DEFAULT_PRESETS = [
-    dict(name="Классический светлый",
-         background="soft light gray gradient studio background",
-         outfit_prompt="professional business suit, white shirt, corporate headshot",
-         negative_prompt="casual clothes, cartoon, deformed, blurry"),
-    dict(name="Бренд-синий",
-         background="solid corporate blue background",
-         outfit_prompt="dark navy business suit, corporate headshot",
-         negative_prompt="casual clothes, cartoon, deformed, blurry"),
+    dict(
+        name="Классический светлый",
+        background="cool light gray vertical studio gradient",
+        outfit_prompt=(
+            "a tailored silver-gray business suit jacket in a light cool gray tone, "
+            "clearly visible structured jacket lapels, a crisp white collared dress shirt, "
+            "open shirt collar, no necktie; formal understated corporate attire"
+        ),
+        negative_prompt=(
+            "t-shirt, tee shirt, crew-neck shirt, hoodie, sweatshirt, sweater, "
+            "turtleneck, polo shirt, cardigan, casual clothes, sportswear, "
+            "black casual shirt, necktie, bow tie, zipper, necklace, "
+            "cartoon, illustration, deformed, blurry, low quality"
+        ),
+        params={
+            "background_top": [248, 248, 250],
+            "background_bottom": [212, 214, 220],
+            "num_inference_steps": 35,
+            "guidance_scale": 8.0,
+            "strength": 0.99,
+        },
+    ),
+    dict(
+        name="Бренд-синий",
+        background="deep corporate blue vertical studio gradient",
+        outfit_prompt=(
+            "a tailored dark navy-blue business suit jacket, clearly visible structured "
+            "jacket lapels, a crisp white collared dress shirt, and a clearly visible "
+            "dark navy necktie; the tie is worn properly under the shirt collar; "
+            "formal executive corporate attire"
+        ),
+        negative_prompt=(
+            "t-shirt, tee shirt, crew-neck shirt, hoodie, sweatshirt, sweater, "
+            "turtleneck, polo shirt, cardigan, casual clothes, sportswear, "
+            "open casual collar, missing tie, no tie, bow tie, zipper, necklace, "
+            "cartoon, illustration, deformed, blurry, low quality"
+        ),
+        params={
+            "background_top": [30, 70, 140],
+            "background_bottom": [12, 32, 74],
+            "num_inference_steps": 35,
+            "guidance_scale": 8.0,
+            "strength": 0.99,
+        },
+    ),
 ]
 
 

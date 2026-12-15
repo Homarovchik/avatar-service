@@ -1,21 +1,49 @@
 import shutil
 import uuid
+from io import BytesIO
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.deps import get_db
+from app.deps import get_db, require_token
 from app.models import Job, Preset
 from app.schemas import JobCreated, JobStatusOut
 
-router = APIRouter(prefix="/jobs", tags=["jobs"])
+router = APIRouter(prefix="/jobs", tags=["jobs"], dependencies=[Depends(require_token)])
 
 MAX_SIZE = 15 * 1024 * 1024
+MAX_PIXELS = 40_000_000
 ALLOWED = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
+
+
+def validate_image(data_stream) -> str:
+    """Validate the encoded image before it is accepted into the job queue."""
+    try:
+        with Image.open(data_stream) as image:
+            image_format = image.format
+            if image_format not in ALLOWED:
+                raise HTTPException(
+                    400, f"Unsupported format: {image_format}. Use JPEG/PNG/WEBP"
+                )
+            width, height = image.size
+            if width <= 0 or height <= 0 or width * height > MAX_PIXELS:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Image dimensions are too large (max {MAX_PIXELS:,} pixels)",
+                )
+            image.verify()
+    except HTTPException:
+        raise
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError, ValueError):
+        raise HTTPException(400, "File is not a valid image")
+    finally:
+        data_stream.seek(0)
+
+    return image_format
 
 
 @router.post("", response_model=JobCreated, status_code=202)
@@ -27,26 +55,45 @@ def create_job(
 ):
     if db.get(Preset, preset_id) is None:
         raise HTTPException(404, "Preset not found")
-
-    try:
-        fmt = Image.open(photo.file).format
-    except Exception:
-        raise HTTPException(400, "File is not a valid image")
-    if fmt not in ALLOWED:
-        raise HTTPException(400, f"Unsupported format: {fmt}. Use JPEG/PNG/WEBP")
     photo.file.seek(0, 2)
     if photo.file.tell() > MAX_SIZE:
         raise HTTPException(400, "File too large (max 15 MB)")
     photo.file.seek(0)
-
+    fmt = validate_image(photo.file)
     job_id = uuid.uuid4()
     inputs = Path(settings.data_dir) / "inputs"
     inputs.mkdir(parents=True, exist_ok=True)
     input_path = inputs / f"{job_id}.{ALLOWED[fmt]}"
     with input_path.open("wb") as f:
         shutil.copyfileobj(photo.file, f)
-
     job = Job(id=job_id, preset_id=preset_id, external_ref=external_ref,
+              input_path=str(input_path))
+    db.add(job)
+    db.commit()
+    return JobCreated(job_id=job_id)
+
+
+@router.post("/raw", response_model=JobCreated, status_code=202)
+async def create_job_raw(
+    request: Request,
+    preset_id: int,
+    external_ref: str = "",
+    db: Session = Depends(get_db),
+):
+    data = await request.body()
+    if not data:
+        raise HTTPException(400, "Empty photo body")
+    if len(data) > MAX_SIZE:
+        raise HTTPException(400, "File too large (max 15 MB)")
+    fmt = validate_image(BytesIO(data))
+    if db.get(Preset, preset_id) is None:
+        raise HTTPException(404, "Preset not found")
+    job_id = uuid.uuid4()
+    inputs = Path(settings.data_dir) / "inputs"
+    inputs.mkdir(parents=True, exist_ok=True)
+    input_path = inputs / f"{job_id}.{ALLOWED[fmt]}"
+    input_path.write_bytes(data)
+    job = Job(id=job_id, preset_id=preset_id, external_ref=external_ref or None,
               input_path=str(input_path))
     db.add(job)
     db.commit()

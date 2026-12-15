@@ -37,7 +37,6 @@ class Job(Base):
 
 
 class Generation(Base):
-    """Каждая попытка генерации — сырьё для сравнительной таблицы ВКР."""
     __tablename__ = "generations"
 
     id: Mapped[int] = mapped_column(primary_key=True)

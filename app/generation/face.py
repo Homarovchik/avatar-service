@@ -21,7 +21,7 @@ def detect_face(face_app, image: Image.Image):
 
 
 def face_embedding(face_app, image: Image.Image) -> np.ndarray:
-    """L2-нормированный ArcFace-эмбеддинг (512 мер)."""
+    """L2-нормированный ArcFace-эмбеддинг"""
     return detect_face(face_app, image).normed_embedding
 
 
