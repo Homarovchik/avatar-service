@@ -82,6 +82,8 @@ docker compose exec db psql -U avatar -d avatar_service -c "SELECT id, name FROM
 
 ## API
 
+Все запросы к эндпоинтам `/api/v1/*` требуют заголовок `Authorization: Bearer <токен>`. Значение токена берётся из переменной `API_TOKEN`.
+
 | Метод | Путь | Назначение |
 | --- | --- | --- |
 | POST | /api/v1/jobs | создание задания, multipart-форма: photo, preset_id, external_ref |
