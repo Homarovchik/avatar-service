@@ -25,6 +25,9 @@ ALLOWED = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
 def validate_image(data_stream) -> str:
     """Validate the encoded image before it is accepted into the job queue."""
     try:
+        with Image.open(data_stream) as probe:
+            probe.verify()
+        data_stream.seek(0)
         with Image.open(data_stream) as image:
             image_format = image.format
             if image_format not in ALLOWED:
@@ -37,7 +40,6 @@ def validate_image(data_stream) -> str:
                     status_code=400,
                     detail=f"Image dimensions are too large (max {MAX_PIXELS:,} pixels)",
                 )
-            image.verify()
     except HTTPException:
         raise
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError, ValueError):
@@ -55,12 +57,15 @@ def create_job(
     external_ref: str | None = Form(None),
     db: Session = Depends(get_db),
 ):
-    if db.get(Preset, preset_id) is None:
-        raise HTTPException(404, "Preset not found")
+    preset = db.get(Preset, preset_id)
+    if preset is None or not preset.is_active:
+        raise HTTPException(404, "Preset not found or inactive")
+    
     data = photo.file.read()
     if len(data) > MAX_SIZE:
         raise HTTPException(400, "File too large (max 15 MB)")
     fmt = validate_image(BytesIO(data))
+    
     sha = hashlib.sha256(data).hexdigest()
     existing = db.scalar(
         select(Job).where(Job.photo_sha256 == sha,
@@ -69,6 +74,10 @@ def create_job(
     )
     if existing is not None:
         raise HTTPException(409, f"Duplicate photo, job_id={existing.id}")
+    
+    if external_ref and len(external_ref) > 36:
+        raise HTTPException(400, "external_ref must be <= 36 characters")
+    
     job_id = uuid.uuid4()
     inputs = Path(settings.data_dir) / "inputs"
     inputs.mkdir(parents=True, exist_ok=True)
@@ -94,8 +103,11 @@ async def create_job_raw(
     if len(data) > MAX_SIZE:
         raise HTTPException(400, "File too large (max 15 MB)")
     fmt = validate_image(BytesIO(data))
-    if db.get(Preset, preset_id) is None:
-        raise HTTPException(404, "Preset not found")
+    
+    preset = db.get(Preset, preset_id)
+    if preset is None or not preset.is_active:
+        raise HTTPException(404, "Preset not found or inactive")
+    
     sha = hashlib.sha256(data).hexdigest()
     existing = db.scalar(
         select(Job).where(Job.photo_sha256 == sha,
@@ -104,6 +116,10 @@ async def create_job_raw(
     )
     if existing is not None:
         raise HTTPException(409, f"Duplicate photo, job_id={existing.id}")
+    
+    if external_ref and len(external_ref) > 36:
+        raise HTTPException(400, "external_ref must be <= 36 characters")
+    
     job_id = uuid.uuid4()
     inputs = Path(settings.data_dir) / "inputs"
     inputs.mkdir(parents=True, exist_ok=True)

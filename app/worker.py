@@ -59,9 +59,9 @@ def process_job(job: Job) -> None:
 
     for attempt in range(1, settings.max_retries + 1):
         seed = random.randint(0, 2**31 - 1)
-        t0 = time.time()
+        t0 = time.perf_counter()
         img = generate_once(m, src, preset, seed)
-        dur = time.time() - t0
+        dur = time.perf_counter() - t0
         vram = m.vram_peak_mb()
         path = out_dir / f"{job.id}_a{attempt}.png"
         img.save(path)
