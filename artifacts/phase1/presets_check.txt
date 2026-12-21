@@ -1,0 +1,10 @@
+commit=0627c7f date=2026-12-21T22:45:25+08:00
+warmup status=200 time_s=0.004594
+run1 status=200 time_s=0.003966
+run2 status=200 time_s=0.003143
+run3 status=200 time_s=0.003291
+run4 status=200 time_s=0.003521
+run5 status=200 time_s=0.003040
+presets_count=2
+no_token=401
+old_path=405
