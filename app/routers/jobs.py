@@ -1,11 +1,13 @@
-import shutil
+import hashlib
 import uuid
+from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -55,19 +57,25 @@ def create_job(
 ):
     if db.get(Preset, preset_id) is None:
         raise HTTPException(404, "Preset not found")
-    photo.file.seek(0, 2)
-    if photo.file.tell() > MAX_SIZE:
+    data = photo.file.read()
+    if len(data) > MAX_SIZE:
         raise HTTPException(400, "File too large (max 15 MB)")
-    photo.file.seek(0)
-    fmt = validate_image(photo.file)
+    fmt = validate_image(BytesIO(data))
+    sha = hashlib.sha256(data).hexdigest()
+    existing = db.scalar(
+        select(Job).where(Job.photo_sha256 == sha,
+                          Job.preset_id == preset_id,
+                          Job.status != "failed")
+    )
+    if existing is not None:
+        raise HTTPException(409, f"Duplicate photo, job_id={existing.id}")
     job_id = uuid.uuid4()
     inputs = Path(settings.data_dir) / "inputs"
     inputs.mkdir(parents=True, exist_ok=True)
     input_path = inputs / f"{job_id}.{ALLOWED[fmt]}"
-    with input_path.open("wb") as f:
-        shutil.copyfileobj(photo.file, f)
+    input_path.write_bytes(data)
     job = Job(id=job_id, preset_id=preset_id, external_ref=external_ref,
-              input_path=str(input_path))
+              input_path=str(input_path), photo_sha256=sha)
     db.add(job)
     db.commit()
     return JobCreated(job_id=job_id)
@@ -88,13 +96,21 @@ async def create_job_raw(
     fmt = validate_image(BytesIO(data))
     if db.get(Preset, preset_id) is None:
         raise HTTPException(404, "Preset not found")
+    sha = hashlib.sha256(data).hexdigest()
+    existing = db.scalar(
+        select(Job).where(Job.photo_sha256 == sha,
+                          Job.preset_id == preset_id,
+                          Job.status != "failed")
+    )
+    if existing is not None:
+        raise HTTPException(409, f"Duplicate photo, job_id={existing.id}")
     job_id = uuid.uuid4()
     inputs = Path(settings.data_dir) / "inputs"
     inputs.mkdir(parents=True, exist_ok=True)
     input_path = inputs / f"{job_id}.{ALLOWED[fmt]}"
     input_path.write_bytes(data)
     job = Job(id=job_id, preset_id=preset_id, external_ref=external_ref or None,
-              input_path=str(input_path))
+              input_path=str(input_path), photo_sha256=sha)
     db.add(job)
     db.commit()
     return JobCreated(job_id=job_id)
