@@ -34,7 +34,7 @@ class Job(Base):
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-
+    photo_sha256: Mapped[str | None] = mapped_column(String(64))
 
 class Generation(Base):
     __tablename__ = "generations"
