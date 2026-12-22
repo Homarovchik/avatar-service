@@ -1,0 +1,15 @@
+N=10000 client_median=4.09 ms server_exec=2.690 ms runs=[5.37, 4.09, 4.05, 3.59, 4.28]
+Limit  (cost=331.07..331.09 rows=1 width=30) (actual time=2.614..2.615 rows=1 loops=1)
+  Buffers: shared hit=155
+  ->  LockRows  (cost=331.07..456.07 rows=10000 width=30) (actual time=2.613..2.613 rows=1 loops=1)
+        Buffers: shared hit=155
+        ->  Sort  (cost=331.07..356.07 rows=10000 width=30) (actual time=2.603..2.603 rows=1 loops=1)
+              Sort Key: created_at
+              Sort Method: quicksort  Memory: 931kB
+              Buffers: shared hit=154
+              ->  Seq Scan on jobs  (cost=0.00..281.07 rows=10000 width=30) (actual time=0.059..1.231 rows=10000 loops=1)
+                    Filter: ((status)::text = 'queued'::text)
+                    Rows Removed by Filter: 166
+                    Buffers: shared hit=154
+Planning Time: 0.077 ms
+Execution Time: 2.690 ms

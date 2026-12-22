@@ -2,11 +2,10 @@ import logging
 import threading
 
 import torch
+from diffusers import UniPCMultistepScheduler
 from insightface.app import FaceAnalysis
 
 from app.config import settings
-
-from diffusers import UniPCMultistepScheduler
 
 log = logging.getLogger("worker.loader")
 

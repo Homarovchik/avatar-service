@@ -1,0 +1,8 @@
+8	B008  	[ ] function-call-in-parameter-default
+4	UP017 	[*] datetime-timezone-utc
+2	C408  	[ ] unnecessary-collection-call
+2	I001  	[*] unsorted-imports
+1	BLE001	[ ] catch-exception-or-base-exception
+1	F841  	[ ] unused-variable
+Found 18 errors.
+[*] 6 fixable with `--fix` (3 unsafe fixes available with `--fix --unsafe-fixes`).

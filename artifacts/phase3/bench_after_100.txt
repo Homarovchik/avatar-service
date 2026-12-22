@@ -1,0 +1,10 @@
+N=100 client_median=1.11 ms server_exec=0.033 ms runs=[1.11, 1.11, 1.14, 1.06, 1.36]
+Limit  (cost=0.15..0.39 rows=1 width=30) (actual time=0.019..0.020 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  LockRows  (cost=0.15..24.49 rows=100 width=30) (actual time=0.019..0.019 rows=1 loops=1)
+        Buffers: shared hit=3
+        ->  Index Scan using ix_jobs_status_created_at on jobs  (cost=0.15..23.49 rows=100 width=30) (actual time=0.015..0.015 rows=1 loops=1)
+              Index Cond: ((status)::text = 'queued'::text)
+              Buffers: shared hit=2
+Planning Time: 0.046 ms
+Execution Time: 0.033 ms

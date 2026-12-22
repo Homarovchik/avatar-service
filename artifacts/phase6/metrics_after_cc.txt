@@ -1,0 +1,55 @@
+app/worker.py
+    F 29:0 process_job - B (8)
+    F 96:0 main - B (7)
+    F 20:0 _stop - A (1)
+app/deps.py
+    F 17:0 require_token - A (3)
+    F 12:0 get_db - A (1)
+app/main.py
+    F 61:0 lifespan - A (3)
+    F 77:0 health - A (2)
+app/config.py
+    C 5:0 Settings - A (2)
+    M 27:4 Settings.database_url - A (1)
+app/db.py
+    C 10:0 Base - A (1)
+app/schemas.py
+    C 6:0 JobCreated - A (1)
+    C 10:0 JobStatusOut - A (1)
+    C 21:0 PresetOut - A (1)
+app/models.py
+    C 11:0 Preset - A (1)
+    C 23:0 Job - A (1)
+    C 39:0 Generation - A (1)
+app/routers/jobs.py
+    F 52:0 _accept_photo - B (9)
+    F 24:0 validate_image - B (7)
+    F 127:0 get_result - A (4)
+    F 116:0 get_job - A (3)
+    F 94:0 create_job - A (1)
+    F 105:0 create_job_raw - A (1)
+app/routers/presets.py
+    F 13:0 list_presets - A (1)
+app/generation/pipeline.py
+    F 35:0 make_background - B (6)
+    F 130:0 generate_once - B (6)
+    F 76:0 portrait_crop_and_mask - A (4)
+    F 28:0 _person_mask - A (2)
+    F 56:0 build_prompt - A (2)
+app/generation/face.py
+    F 15:0 detect_face - A (2)
+    F 10:0 _bgr - A (1)
+    F 23:0 face_embedding - A (1)
+    F 28:0 aligned_crop - A (1)
+    F 33:0 cosine_similarity - A (1)
+    C 6:0 FaceNotFoundError - A (1)
+app/generation/loader.py
+    C 13:0 Models - A (3)
+    F 65:0 get_models - A (2)
+    M 21:4 Models.reset_vram_peak - A (2)
+    M 25:4 Models.vram_peak_mb - A (2)
+    F 35:0 _build - A (1)
+    M 16:4 Models.__init__ - A (1)
+
+40 blocks (classes, functions, methods) analyzed.
+Average complexity: A (2.475)

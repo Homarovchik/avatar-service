@@ -1,0 +1,16 @@
+╭─~/projects/avatar-service  dev !?⇡ 
+╰─❯  curl -s -o /dev/null -w "T05_exact_15MB: %{http_code}\n" \
+  -X POST "http://localhost:8000/api/v1/jobs/raw?preset_id=1&external_ref=t05" \
+  -H "Authorization: Bearer $API_TOKEN" \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary @/tmp/exact_15mb.png
+T05_exact_15MB: 202
+
+
+╭─~/projects/avatar-service  dev !?⇡ 
+╰─❯  curl -s -o /dev/null -w "T06_empty_ext_ref: %{http_code}\n" \
+  -X POST "http://localhost:8000/api/v1/jobs/raw?preset_id=1&external_ref=" \
+  -H "Authorization: Bearer $API_TOKEN" \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary @data/test/portrait.jpg
+T06_empty_ext_ref: 202

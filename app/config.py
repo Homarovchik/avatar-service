@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     api_token: str = "dev-token-change-me"
 
     inpaint_model_id: str = "diffusers/stable-diffusion-xl-1.0-inpainting-0.1"
-    similarity_threshold: float = 0.5
+    similarity_threshold: float = 0.75
     generation_approach: str = "inpainting"
     max_retries: int = 3
     worker_poll_sec: float = 2.0

@@ -1,0 +1,20 @@
+app/deps.py:17:63: B008 Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+app/generation/face.py:1:1: I001 [*] Import block is un-sorted or un-formatted
+app/generation/loader.py:1:1: I001 [*] Import block is un-sorted or un-formatted
+app/generation/pipeline.py:79:5: F841 Local variable `bw` is assigned to but never used
+app/main.py:12:5: C408 Unnecessary `dict()` call (rewrite as a literal)
+app/main.py:34:5: C408 Unnecessary `dict()` call (rewrite as a literal)
+app/main.py:75:35: B008 Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+app/main.py:79:12: BLE001 Do not catch blind exception: `Exception`
+app/routers/jobs.py:51:25: B008 Do not perform function call `File` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+app/routers/jobs.py:54:19: B008 Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+app/routers/jobs.py:81:19: B008 Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+app/routers/jobs.py:104:46: B008 Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+app/routers/jobs.py:115:49: B008 Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+app/routers/presets.py:13:32: B008 Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable
+app/worker.py:50:40: UP017 [*] Use `datetime.UTC` alias
+app/worker.py:85:44: UP017 [*] Use `datetime.UTC` alias
+app/worker.py:93:36: UP017 [*] Use `datetime.UTC` alias
+app/worker.py:132:52: UP017 [*] Use `datetime.UTC` alias
+Found 18 errors.
+[*] 6 fixable with `--fix` (3 unsafe fixes available with `--fix --unsafe-fixes`).

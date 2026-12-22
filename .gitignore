@@ -20,3 +20,7 @@ hf-cache/
 .vscode/
 .DS_Store
 *.log
+
+.venv-tools/
+.ruff_cache/
+.pytest_cache/
