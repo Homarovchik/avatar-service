@@ -1,7 +1,7 @@
 import logging
 import signal
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -47,7 +47,7 @@ def process_job(job: Job) -> None:
     except FaceNotFoundError as e:
         job.status = "failed"
         job.error = str(e)
-        job.finished_at = datetime.now(timezone.utc)
+        job.finished_at = datetime.now(UTC)
         return
 
     with SessionLocal() as s:
@@ -82,7 +82,7 @@ def process_job(job: Job) -> None:
             job.status = "done"
             job.output_path = str(path)
             job.similarity = sim
-            job.finished_at = datetime.now(timezone.utc)
+            job.finished_at = datetime.now(UTC)
             return
 
     job.status = "failed"
@@ -90,7 +90,7 @@ def process_job(job: Job) -> None:
     job.output_path = str(best_path) if best_path else None
     job.error = (f"best similarity {best_sim:.3f} below threshold "
                  f"{settings.similarity_threshold} after {settings.max_retries} attempts")
-    job.finished_at = datetime.now(timezone.utc)
+    job.finished_at = datetime.now(UTC)
 
 
 def main() -> None:
@@ -129,7 +129,7 @@ def main() -> None:
                     log.exception("Job %s crashed", job.id)
                     job.status = "failed"
                     job.error = str(e)
-                    job.finished_at = datetime.now(timezone.utc)
+                    job.finished_at = datetime.now(UTC)
                 s.commit()
                 log.info("Job %s -> %s", job.id, job.status)
         except SQLAlchemyError:

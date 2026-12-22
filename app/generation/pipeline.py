@@ -76,7 +76,7 @@ def build_prompt(preset) -> tuple[str, str]:
 def portrait_crop_and_mask(image: Image.Image, face, ratio: tuple[int, int] = (3, 4)):
     w, h = image.size
     x0, y0, x1, y1 = (float(v) for v in face.bbox)
-    bw, bh = x1 - x0, y1 - y0
+    _bw, bh = x1 - x0, y1 - y0
     cx = (x0 + x1) / 2
 
     crop_h = bh / FACE_FRAC

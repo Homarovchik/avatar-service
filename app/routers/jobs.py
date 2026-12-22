@@ -1,6 +1,5 @@
 import hashlib
 import uuid
-from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 
@@ -50,6 +49,47 @@ def validate_image(data_stream) -> str:
     return image_format
 
 
+def _accept_photo(
+    data: bytes, preset_id: int, external_ref: str | None, db: Session
+) -> Job:
+    """Validate payload, enforce idempotency and persist a queued job."""
+    if not data:
+        raise HTTPException(400, "Empty photo body")
+    if len(data) > MAX_SIZE:
+        raise HTTPException(400, "File too large (max 15 MB)")
+    fmt = validate_image(BytesIO(data))
+    preset = db.get(Preset, preset_id)
+    if preset is None or not preset.is_active:
+        raise HTTPException(404, "Preset not found or inactive")
+    if external_ref and len(external_ref) > 36:
+        raise HTTPException(400, "external_ref must be <= 36 characters")
+    sha = hashlib.sha256(data).hexdigest()
+    existing = db.scalar(
+        select(Job).where(
+            Job.photo_sha256 == sha,
+            Job.preset_id == preset_id,
+            Job.status != "failed",
+        )
+    )
+    if existing is not None:
+        raise HTTPException(409, f"Duplicate active job, job_id={existing.id}")
+    job_id = uuid.uuid4()
+    inputs = Path(settings.data_dir) / "inputs"
+    inputs.mkdir(parents=True, exist_ok=True)
+    input_path = inputs / f"{job_id}.{ALLOWED[fmt]}"
+    input_path.write_bytes(data)
+    job = Job(
+        id=job_id,
+        preset_id=preset_id,
+        external_ref=external_ref or None,
+        input_path=str(input_path),
+        photo_sha256=sha,
+    )
+    db.add(job)
+    db.commit()
+    return job
+
+
 @router.post("", response_model=JobCreated, status_code=202)
 def create_job(
     photo: UploadFile = File(...),
@@ -57,37 +97,8 @@ def create_job(
     external_ref: str | None = Form(None),
     db: Session = Depends(get_db),
 ):
-    preset = db.get(Preset, preset_id)
-    if preset is None or not preset.is_active:
-        raise HTTPException(404, "Preset not found or inactive")
-    
-    data = photo.file.read()
-    if len(data) > MAX_SIZE:
-        raise HTTPException(400, "File too large (max 15 MB)")
-    fmt = validate_image(BytesIO(data))
-    
-    sha = hashlib.sha256(data).hexdigest()
-    existing = db.scalar(
-        select(Job).where(Job.photo_sha256 == sha,
-                          Job.preset_id == preset_id,
-                          Job.status != "failed")
-    )
-    if existing is not None:
-        raise HTTPException(409, f"Duplicate photo, job_id={existing.id}")
-    
-    if external_ref and len(external_ref) > 36:
-        raise HTTPException(400, "external_ref must be <= 36 characters")
-    
-    job_id = uuid.uuid4()
-    inputs = Path(settings.data_dir) / "inputs"
-    inputs.mkdir(parents=True, exist_ok=True)
-    input_path = inputs / f"{job_id}.{ALLOWED[fmt]}"
-    input_path.write_bytes(data)
-    job = Job(id=job_id, preset_id=preset_id, external_ref=external_ref,
-              input_path=str(input_path), photo_sha256=sha)
-    db.add(job)
-    db.commit()
-    return JobCreated(job_id=job_id)
+    job = _accept_photo(photo.file.read(), preset_id, external_ref, db)
+    return JobCreated(job_id=job.id)
 
 
 @router.post("/raw", response_model=JobCreated, status_code=202)
@@ -97,39 +108,8 @@ async def create_job_raw(
     external_ref: str = "",
     db: Session = Depends(get_db),
 ):
-    data = await request.body()
-    if not data:
-        raise HTTPException(400, "Empty photo body")
-    if len(data) > MAX_SIZE:
-        raise HTTPException(400, "File too large (max 15 MB)")
-    fmt = validate_image(BytesIO(data))
-    
-    preset = db.get(Preset, preset_id)
-    if preset is None or not preset.is_active:
-        raise HTTPException(404, "Preset not found or inactive")
-    
-    sha = hashlib.sha256(data).hexdigest()
-    existing = db.scalar(
-        select(Job).where(Job.photo_sha256 == sha,
-                          Job.preset_id == preset_id,
-                          Job.status != "failed")
-    )
-    if existing is not None:
-        raise HTTPException(409, f"Duplicate photo, job_id={existing.id}")
-    
-    if external_ref and len(external_ref) > 36:
-        raise HTTPException(400, "external_ref must be <= 36 characters")
-    
-    job_id = uuid.uuid4()
-    inputs = Path(settings.data_dir) / "inputs"
-    inputs.mkdir(parents=True, exist_ok=True)
-    input_path = inputs / f"{job_id}.{ALLOWED[fmt]}"
-    input_path.write_bytes(data)
-    job = Job(id=job_id, preset_id=preset_id, external_ref=external_ref or None,
-              input_path=str(input_path), photo_sha256=sha)
-    db.add(job)
-    db.commit()
-    return JobCreated(job_id=job_id)
+    job = _accept_photo(await request.body(), preset_id, external_ref, db)
+    return JobCreated(job_id=job.id)
 
 
 @router.get("/{job_id}", response_model=JobStatusOut)

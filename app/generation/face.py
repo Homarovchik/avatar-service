@@ -1,6 +1,6 @@
 import numpy as np
-from PIL import Image
 from insightface.utils import face_align
+from PIL import Image
 
 
 class FaceNotFoundError(ValueError):

@@ -1,59 +1,59 @@
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Response
-from sqlalchemy import select, text, SQLAlchemyError
+from sqlalchemy import select, text
 
 from app import models
 from app.db import SessionLocal
-from app.deps import get_db, require_token
+from app.deps import get_db
 from app.routers import jobs, presets
 
 DEFAULT_PRESETS = [
-    dict(
-        name="Классический светлый",
-        background="cool light gray vertical studio gradient",
-        outfit_prompt=(
+    {
+        "name": "Классический светлый",
+        "background": "cool light gray vertical studio gradient",
+        "outfit_prompt": (
             "a tailored silver-gray business suit jacket in a light cool gray tone, "
             "clearly visible structured jacket lapels, a crisp white collared dress shirt, "
             "open shirt collar, no necktie; formal understated corporate attire"
         ),
-        negative_prompt=(
+        "negative_prompt": (
             "t-shirt, tee shirt, crew-neck shirt, hoodie, sweatshirt, sweater, "
             "turtleneck, polo shirt, cardigan, casual clothes, sportswear, "
             "black casual shirt, necktie, bow tie, zipper, necklace, "
             "cartoon, illustration, deformed, blurry, low quality"
         ),
-        params={
+        "params": {
             "background_top": [248, 248, 250],
             "background_bottom": [212, 214, 220],
             "num_inference_steps": 35,
             "guidance_scale": 8.0,
             "strength": 0.99,
         },
-    ),
-    dict(
-        name="Бренд-синий",
-        background="deep corporate blue vertical studio gradient",
-        outfit_prompt=(
+    },
+    {
+        "name": "Бренд-синий",
+        "background": "deep corporate blue vertical studio gradient",
+        "outfit_prompt": (
             "a tailored dark navy-blue business suit jacket, clearly visible structured "
             "jacket lapels, a crisp white collared dress shirt, and a clearly visible "
             "dark navy necktie; the tie is worn properly under the shirt collar; "
             "formal executive corporate attire"
         ),
-        negative_prompt=(
+        "negative_prompt": (
             "t-shirt, tee shirt, crew-neck shirt, hoodie, sweatshirt, sweater, "
             "turtleneck, polo shirt, cardigan, casual clothes, sportswear, "
             "open casual collar, missing tie, no tie, bow tie, zipper, necklace, "
             "cartoon, illustration, deformed, blurry, low quality"
         ),
-        params={
+        "params": {
             "background_top": [30, 70, 140],
             "background_bottom": [12, 32, 74],
             "num_inference_steps": 35,
             "guidance_scale": 8.0,
             "strength": 0.99,
         },
-    ),
+    },
 ]
 
 
@@ -69,6 +69,8 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Corporate Avatar Service", version="0.1.0", lifespan=lifespan)
 app.include_router(jobs.router, prefix="/api/v1")
 app.include_router(presets.router, prefix="/api/v1")
+
+from sqlalchemy.exc import SQLAlchemyError
 
 
 @app.get("/health")
